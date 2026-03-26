@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryptoStealth — Cifrado & Esteganografía</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F0E8;
+    --bg2: #EDE8DC;
+    --bg3: #E3DDD0;
+    --ink: #2A2825;
+    --ink2: #4A4640;
+    --ink3: #7A736A;
+    --accent: #3D3830;
+    --border: #C8BFB0;
+    --border2: #A89F90;
+    --red: #8B2020;
+    --green: #1A5C2E;
+    --shadow: rgba(42,40,37,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 3rem 1.5rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  header h1 {
+    font-family: 'IM Fell English', serif;
+    font-size: 1.9rem;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-weight: 400;
+  }
+
+  header span {
+    font-size: 0.72rem;
+    color: var(--ink3);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border: 1px solid var(--border2);
+    padding: 0.2em 0.6em;
+    border-radius: 2px;
+  }
+
+  /* ── Layout ── */
+  .container {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 73px);
+  }
+
+  /* ── Sidebar ── */
+  nav {
+    border-right: 1px solid var(--border);
+    padding: 2rem 0;
+    background: var(--bg2);
+  }
+
+  nav .section-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    padding: 0 1.4rem;
+    margin-bottom: 0.5rem;
+    margin-top: 1.2rem;
+  }
+
+  nav .section-label:first-child { margin-top: 0; }
+
+  nav button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 0.5rem 1.4rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--ink2);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+
+  nav button:hover { background: var(--bg3); color: var(--ink); }
+  nav button.active {
+    background: var(--bg3);
+    border-left-color: var(--ink);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  nav .badge {
+    float: right;
+    font-size: 0.6rem;
+    background: var(--ink);
+    color: var(--bg);
+    padding: 0.1em 0.4em;
+    border-radius: 2px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Main panel ── */
+  main {
+    padding: 2.5rem 3rem;
+    max-width: 800px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .panel-title {
+    font-family: 'IM Fell English', serif;
+    font-size: 1.4rem;
+    font-weight: 400;
+    margin-bottom: 0.3rem;
+  }
+
+  .panel-desc {
+    font-size: 0.76rem;
+    color: var(--ink3);
+    margin-bottom: 2rem;
+    font-style: italic;
+  }
+
+  /* ── Form elements ── */
+  label {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    margin-bottom: 0.4rem;
+  }
+
+  textarea, input[type=text], input[type=password], input[type=number], select {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.7rem 0.9rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--ink);
+    transition: border-color 0.15s;
+    outline: none;
+    resize: vertical;
+  }
+
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--ink);
+  }
+
+  textarea { min-height: 100px; }
+
+  .row { margin-bottom: 1.2rem; }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  /* ── Buttons ── */
+  .btn-row {
+    display: flex;
+    gap: 0.8rem;
+    margin: 1.2rem 0;
+    flex-wrap: wrap;
+  }
+
+  button.primary, button.secondary, button.danger {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.55rem 1.3rem;
+    border-radius: 3px;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.15s;
+  }
+
+  button.primary {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  button.primary:hover { background: var(--accent); border-color: var(--accent); }
+
+  button.secondary {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--border2);
+  }
+  button.secondary:hover { border-color: var(--ink); background: var(--bg2); }
+
+  button.danger {
+    background: transparent;
+    color: var(--red);
+    border-color: #C8A0A0;
+  }
+  button.danger:hover { background: #F9EDED; }
+
+  /* ── Output box ── */
+  .output {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1rem;
+    font-size: 0.78rem;
+    word-break: break-all;
+    position: relative;
+    min-height: 60px;
+    color: var(--ink);
+  }
+
+  .output.success { border-left: 3px solid var(--green); }
+  .output.error { border-left: 3px solid var(--red); color: var(--red); }
+
+  .output-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    margin-bottom: 0.5rem;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.65rem;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink3);
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { color: var(--ink); border-color: var(--ink); background: var(--bg); }
+
+  /* ── Divider ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.8rem 0;
+  }
+
+  /* ── File upload ── */
+  .file-drop {
+    border: 1px dashed var(--border2);
+    border-radius: 3px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--bg2);
+  }
+  .file-drop:hover { border-color: var(--ink); background: var(--bg3); }
+  .file-drop.has-file { border-color: var(--green); border-style: solid; }
+  .file-drop input { display: none; }
+  .file-drop p { color: var(--ink3); font-size: 0.76rem; }
+  .file-drop .file-name { color: var(--green); margin-top: 0.3rem; font-size: 0.72rem; }
+
+  /* ── Canvas ── */
+  canvas {
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    display: block;
+    margin-top: 0.8rem;
+  }
+
+  /* ── Info tags ── */
+  .tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15em 0.5em;
+    border-radius: 2px;
+    border: 1px solid;
+    margin-right: 0.3rem;
+    vertical-align: middle;
+  }
+  .tag.adv { border-color: #8B2020; color: #8B2020; background: #FDF0F0; }
+  .tag.med { border-color: #5C4A1A; color: #5C4A1A; background: #FDF8EE; }
+  .tag.bas { border-color: #1A5C2E; color: #1A5C2E; background: #EEF5F1; }
+
+  /* ── Binary viz ── */
+  .binary-display {
+    font-size: 0.65rem;
+    line-height: 1.8;
+    word-break: break-all;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 0.8rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--ink2);
+  }
+
+  .binary-display .highlighted {
+    color: var(--ink);
+    font-weight: 600;
+    background: #E8E0CC;
+    border-radius: 1px;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ── Notification ── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--ink);
+    color: var(--bg);
+    padding: 0.7rem 1.2rem;
+    border-radius: 3px;
+    font-size: 0.76rem;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s;
+    pointer-events: none;
+    z-index: 1000;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 700px) {
+    .container { grid-template-columns: 1fr; }
+    nav { border-right: none; border-bottom: 1px solid var(--border); padding: 1rem 0; }
+    main { padding: 1.5rem; }
+    header { padding: 1.2rem 1.5rem; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CryptoStealth</h1>
+  <span>Cifrado · Esteganografía</span>
+</header>
+
+<div class="container">
+  <nav>
+    <div class="section-label">Cifrado de texto</div>
+    <button class="nav-btn active" data-panel="aes">AES-256 <span class="badge">ADV</span></button>
+    <button class="nav-btn" data-panel="rsa">RSA / OAEP <span class="badge">ADV</span></button>
+    <button class="nav-btn" data-panel="vigenere">Vigenère <span class="badge">MED</span></button>
+    <button class="nav-btn" data-panel="playfair">Playfair <span class="badge">MED</span></button>
+    <button class="nav-btn" data-panel="cesar">César / ROT <span class="badge">BAS</span></button>
+    <button class="nav-btn" data-panel="morse">Morse <span class="badge">BAS</span></button>
+    <button class="nav-btn" data-panel="base64">Base64 <span class="badge">BAS</span></button>
+
+    <div class="section-label">Esteganografía</div>
+    <button class="nav-btn" data-panel="steg-lsb">LSB en imagen <span class="badge">ADV</span></button>
+    <button class="nav-btn" data-panel="steg-bin">Imagen → Binario <span class="badge">MED</span></button>
+  </nav>
+
+  <main>
+
+    <!-- AES-256 -->
+    <div class="panel active" id="panel-aes">
+      <div class="panel-title">AES-256-GCM</div>
+      <div class="panel-desc"><span class="tag adv">Avanzado</span> Cifrado simétrico estándar. Usa una clave derivada con PBKDF2. El resultado incluye sal + IV + tag.</div>
+      <div class="row"><label>Mensaje</label><textarea id="aes-msg" placeholder="Escribe el mensaje a cifrar…"></textarea></div>
+      <div class="row"><label>Contraseña</label><input type="password" id="aes-pass" placeholder="Contraseña secreta"></div>
+      <div class="btn-row">
+        <button class="primary" onclick="aesEncrypt()">Cifrar</button>
+        <button class="secondary" onclick="aesDecrypt()">Descifrar</button>
+      </div>
+      <div class="output-label">Resultado</div>
+      <div class="output" id="aes-out">—<button class="copy-btn" onclick="copyOut('aes-out')">copiar</button></div>
+    </div>
+
+    <!-- RSA -->
+    <div class="panel" id="panel-rsa">
+      <div class="panel-title">RSA-OAEP 2048</div>
+      <div class="panel-desc"><span class="tag adv">Avanzado</span> Cifrado asimétrico con par de claves pública/privada. Genera tu par aquí mismo.</div>
+      <div class="btn-row">
+        <button class="secondary" onclick="rsaGenKeys()">Generar par de claves</button>
+      </div>
+      <div class="grid2">
+        <div class="row"><label>Clave pública (PEM)</label><textarea id="rsa-pub" placeholder="Genera o pega la clave pública…" style="min-height:120px;font-size:0.68rem;"></textarea></div>
+        <div class="row"><label>Clave privada (PEM)</label><textarea id="rsa-priv" placeholder="Genera o pega la clave privada…" style="min-height:120px;font-size:0.68rem;"></textarea></div>
+      </div>
+      <div class="row"><label>Mensaje</label><textarea id="rsa-msg" placeholder="Mensaje a cifrar (máx ~200 chars)…"></textarea></div>
+      <div class="btn-row">
+        <button class="primary" onclick="rsaEncrypt()">Cifrar con clave pública</button>
+        <button class="secondary" onclick="rsaDecrypt()">Descifrar con clave privada</button>
+      </div>
+      <div class="output-label">Resultado</div>
+      <div class="output" id="rsa-out">—<button class="copy-btn" onclick="copyOut('rsa-out')">copiar</button></div>
+    </div>
+
+    <!-- Vigenère -->
+    <div class="panel" id="panel-vigenere">
+      <div class="panel-title">Cifrado de Vigenère</div>
+      <div class="panel-desc"><span class="tag med">Medio</span> Cifrado polialfabético clásico. La clave se repite sobre el texto.</div>
+      <div class="row"><label>Mensaje</label><textarea id="vig-msg" placeholder="Texto plano o cifrado…"></textarea></div>
+      <div class="row"><label>Clave (solo letras)</label><input type="text" id="vig-key" placeholder="ej: SECRETO"></div>
+      <div class="btn-row">
+        <button class="primary" onclick="vigEncrypt()">Cifrar</button>
+        <button class="secondary" onclick="vigDecrypt()">Descifrar</button>
+      </div>
+      <div class="output-label">Resultado</div>
+      <div class="output" id="vig-out">—<button class="copy-btn" onclick="copyOut('vig-out')">copiar</button></div>
+    </div>
+
+    <!-- Playfair -->
+    <div class="panel" id="panel-playfair">
+      <div class="panel-title">Cifrado Playfair</div>
+      <div class="panel-desc"><span class="tag med">Medio</span> Cifrado de bigramas sobre una cuadrícula 5×5 derivada de la clave. Solo letras A-Z.</div>
+      <div class="row"><label>Mensaje</label><textarea id="pf-msg" placeholder="Solo letras A-Z, sin Ñ…"></textarea></div>
+      <div class="row"><label>Clave</label><input type="text" id="pf-key" placeholder="ej: MONARQUIA"></div>
+      <div class="row">
+        <div class="output-label">Cuadrícula Playfair</div>
+        <div id="pf-grid" style="font-family:'JetBrains Mono';font-size:1rem;letter-spacing:0.5em;line-height:2em;color:var(--ink3);padding:0.5rem 0;"></div>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="pfEncrypt()">Cifrar</button>
+        <button class="secondary" onclick="pfDecrypt()">Descifrar</button>
+      </div>
+      <div class="output-label">Resultado</div>
+      <div class="output" id="pf-out">—<button class="copy-btn" onclick="copyOut('pf-out')">copiar</button></div>
+    </div>
+
+    <!-- César -->
+    <div class="panel" id="panel-cesar">
+      <div class="panel-title">César / ROT-N</div>
+      <div class="panel-desc"><span class="tag bas">Básico</span> Desplazamiento del alfabeto. ROT13 es el caso especial con desplazamiento 13.</div>
+      <div class="row"><label>Mensaje</label><textarea id="ces-msg" placeholder="Texto a cifrar o descifrar…"></textarea></div>
+      <div class="grid2">
+        <div class="row"><label>Desplazamiento (1-25)</label><input type="number" id="ces-n" value="13" min="1" max="25"></div>
+        <div class="row" style="display:flex;align-items:flex-end;">
+          <div style="width:100%">
+            <div class="btn-row" style="margin:0">
+              <button class="primary" onclick="cesEncrypt()">Cifrar</button>
+              <button class="secondary" onclick="cesDecrypt()">Descifrar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="output-label">Resultado</div>
+      <div class="output" id="ces-out">—<button class="copy-btn" onclick="copyOut('ces-out')">copiar</button></div>
+    </div>
+
+    <!-- Morse -->
+    <div class="panel" id="panel-morse">
+      <div class="panel-title">Código Morse</div>
+      <div class="panel-desc"><span class="tag bas">Básico</span> Codifica y decodifica texto en código Morse. Puntos y rayas separados por espacios.</div>
+      <div class="row"><label>Mensaje / Código Morse</label><textarea id="morse-msg" placeholder="Texto o código Morse (· ─)…"></textarea></div>
+      <div class="btn-row">
+        <button class="primary" onclick="morseEncode()">Texto → Morse</button>
+        <button class="secondary" onclick="morseDecode()">Morse → Texto</button>
+      </div>
+      <div class="output-label">Resultado</div>
+      <div class="output" id="morse-out">—<button class="copy-btn" onclick="copyOut('morse-out')">copiar</button></div>
+    </div>
+
+    <!-- Base64 -->
+    <div class="panel" id="panel-base64">
+      <div class="panel-title">Base64 / Hexadecimal</div>
+      <div class="panel-desc"><span class="tag bas">Básico</span> Codificación estándar. No es cifrado, pero oculta el contenido a simple vista.</div>
+      <div class="row"><label>Texto</label><textarea id="b64-msg" placeholder="Texto plano o codificado…"></textarea></div>
+      <div class="btn-row">
+        <button class="primary" onclick="b64Encode()">→ Base64</button>
+        <button class="secondary" onclick="b64Decode()">Base64 →</button>
+        <button class="primary" onclick="hexEncode()">→ HEX</button>
+        <button class="secondary" onclick="hexDecode()">HEX →</button>
+      </div>
+      <div class="output-label">Resultado</div>
+      <div class="output" id="b64-out">—<button class="copy-btn" onclick="copyOut('b64-out')">copiar</button></div>
+    </div>
+
+    <!-- Steg LSB -->
+    <div class="panel" id="panel-steg-lsb">
+      <div class="panel-title">Esteganografía LSB</div>
+      <div class="panel-desc"><span class="tag adv">Avanzado</span> Oculta un mensaje en los bits menos significativos de cada píxel. El mensaje es invisible al ojo humano.</div>
+      <hr class="divider">
+      <strong style="font-size:0.8rem;">Ocultar mensaje en imagen</strong>
+      <div style="margin-top:1rem">
+        <div class="row">
+          <label>Imagen portadora</label>
+          <div class="file-drop" id="lsb-drop-enc" onclick="document.getElementById('lsb-img-enc').click()">
+            <input type="file" id="lsb-img-enc" accept="image/*" onchange="lsbPreviewEnc(this)">
+            <p>Haz clic o arrastra una imagen (PNG recomendado)</p>
+            <p class="file-name" id="lsb-fn-enc"></p>
+          </div>
+        </div>
+        <canvas id="lsb-canvas-enc" style="display:none;max-height:200px;width:auto;"></canvas>
+        <div class="row" style="margin-top:1rem"><label>Mensaje a ocultar</label><textarea id="lsb-msg-enc" placeholder="El mensaje secreto que quieres esconder…"></textarea></div>
+        <div class="btn-row">
+          <button class="primary" onclick="lsbHide()">Ocultar mensaje</button>
+          <button class="secondary" id="lsb-dl-btn" style="display:none" onclick="lsbDownload()">Descargar imagen</button>
+        </div>
+        <canvas id="lsb-canvas-out" style="display:none;max-height:200px;width:auto;"></canvas>
+      </div>
+      <hr class="divider">
+      <strong style="font-size:0.8rem;">Extraer mensaje oculto</strong>
+      <div style="margin-top:1rem">
+        <div class="row">
+          <label>Imagen con mensaje oculto</label>
+          <div class="file-drop" id="lsb-drop-dec" onclick="document.getElementById('lsb-img-dec').click()">
+            <input type="file" id="lsb-img-dec" accept="image/*" onchange="lsbPreviewDec(this)">
+            <p>Haz clic o arrastra una imagen esteganografiada</p>
+            <p class="file-name" id="lsb-fn-dec"></p>
+          </div>
+        </div>
+        <canvas id="lsb-canvas-dec" style="display:none;max-height:200px;width:auto;"></canvas>
+        <div class="btn-row" style="margin-top:1rem">
+          <button class="primary" onclick="lsbExtract()">Extraer mensaje</button>
+        </div>
+        <div class="output-label">Mensaje oculto encontrado</div>
+        <div class="output" id="lsb-out">—<button class="copy-btn" onclick="copyOut('lsb-out')">copiar</button></div>
+      </div>
+    </div>
+
+    <!-- Steg Binary -->
+    <div class="panel" id="panel-steg-bin">
+      <div class="panel-title">Imagen → Binario → Mensaje</div>
+      <div class="panel-desc"><span class="tag med">Medio</span> Convierte una imagen a su representación binaria y extrae cualquier texto oculto codificado en ASCII.</div>
+      <div class="row">
+        <label>Imagen a analizar</label>
+        <div class="file-drop" id="bin-drop" onclick="document.getElementById('bin-img').click()">
+          <input type="file" id="bin-img" accept="image/*" onchange="binAnalyze(this)">
+          <p>Sube una imagen para ver su representación binaria</p>
+          <p class="file-name" id="bin-fn"></p>
+        </div>
+      </div>
+      <canvas id="bin-canvas" style="display:none;max-height:180px;width:auto;"></canvas>
+      <div id="bin-info" style="display:none;margin-top:1rem">
+        <div class="output-label">Info de imagen</div>
+        <div id="bin-stats" class="output" style="font-size:0.72rem;"></div>
+        <div class="output-label" style="margin-top:1rem">Datos de píxeles en binario (primeros 256 bytes)</div>
+        <div class="binary-display" id="bin-display"></div>
+        <div class="output-label" style="margin-top:1rem">Texto ASCII decodificado</div>
+        <div class="output" id="bin-ascii">—</div>
+        <hr class="divider">
+        <strong style="font-size:0.8rem;">Incrustar texto en binario de la imagen</strong>
+        <div class="row" style="margin-top:1rem"><label>Mensaje a incrustar (visible en el binario)</label><textarea id="bin-msg" placeholder="Texto que quedará visible en el stream binario…"></textarea></div>
+        <div class="btn-row">
+          <button class="primary" onclick="binEmbed()">Visualizar binario con mensaje</button>
+        </div>
+        <div class="binary-display" id="bin-embed-display" style="margin-top:0.5rem;"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Navigation ───────────────────────────────────────────────
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+  });
+});
+
+function toast(msg, dur=2200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+function setOut(id, text, ok=true) {
+  const el = document.getElementById(id);
+  const copy = el.querySelector('.copy-btn');
+  el.textContent = text;
+  el.className = 'output ' + (ok ? 'success' : 'error');
+  if (copy) el.appendChild(copy);
+}
+
+function copyOut(id) {
+  const txt = document.getElementById(id).textContent.replace('copiar','').trim();
+  navigator.clipboard.writeText(txt).then(() => toast('Copiado al portapapeles ✓'));
+}
+
+// ─── AES-256-GCM ──────────────────────────────────────────────
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' },
+    keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+
+async function aesEncrypt() {
+  const msg = document.getElementById('aes-msg').value;
+  const pass = document.getElementById('aes-pass').value;
+  if (!msg || !pass) return setOut('aes-out', 'Introduce mensaje y contraseña.', false);
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(pass, salt);
+    const enc = new TextEncoder();
+    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(msg));
+    const combined = new Uint8Array(salt.length + iv.length + cipher.byteLength);
+    combined.set(salt); combined.set(iv, 16); combined.set(new Uint8Array(cipher), 28);
+    setOut('aes-out', btoa(String.fromCharCode(...combined)));
+  } catch(e) { setOut('aes-out', 'Error: ' + e.message, false); }
+}
+
+async function aesDecrypt() {
+  const msg = document.getElementById('aes-msg').value.trim();
+  const pass = document.getElementById('aes-pass').value;
+  if (!msg || !pass) return setOut('aes-out', 'Pega el texto cifrado y la contraseña.', false);
+  try {
+    const combined = Uint8Array.from(atob(msg), c => c.charCodeAt(0));
+    const salt = combined.slice(0, 16);
+    const iv = combined.slice(16, 28);
+    const data = combined.slice(28);
+    const key = await deriveKey(pass, salt);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+    setOut('aes-out', new TextDecoder().decode(plain));
+  } catch(e) { setOut('aes-out', 'Error al descifrar (clave incorrecta o datos corruptos).', false); }
+}
+
+// ─── RSA-OAEP ────────────────────────────────────────────────
+let rsaKeyPair = null;
+
+async function rsaGenKeys() {
+  try {
+    rsaKeyPair = await crypto.subtle.generateKey(
+      { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: 'SHA-256' },
+      true, ['encrypt','decrypt']
+    );
+    const pub = await crypto.subtle.exportKey('spki', rsaKeyPair.publicKey);
+    const priv = await crypto.subtle.exportKey('pkcs8', rsaKeyPair.privateKey);
+    document.getElementById('rsa-pub').value = toPem(pub, 'PUBLIC KEY');
+    document.getElementById('rsa-priv').value = toPem(priv, 'PRIVATE KEY');
+    toast('Par de claves RSA generado ✓');
+  } catch(e) { setOut('rsa-out', 'Error: ' + e.message, false); }
+}
+
+function toPem(buf, label) {
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+  return `-----BEGIN ${label}-----\n${b64.match(/.{1,64}/g).join('\n')}\n-----END ${label}-----`;
+}
+
+function fromPem(pem) {
+  const b64 = pem.replace(/-----[^-]+-----/g,'').replace(/\s/g,'');
+  return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+}
+
+async function rsaEncrypt() {
+  const msg = document.getElementById('rsa-msg').value;
+  const pubPem = document.getElementById('rsa-pub').value.trim();
+  if (!msg || !pubPem) return setOut('rsa-out', 'Introduce mensaje y clave pública.', false);
+  try {
+    const key = await crypto.subtle.importKey('spki', fromPem(pubPem), { name:'RSA-OAEP', hash:'SHA-256' }, false, ['encrypt']);
+    const enc = await crypto.subtle.encrypt({ name:'RSA-OAEP' }, key, new TextEncoder().encode(msg));
+    setOut('rsa-out', btoa(String.fromCharCode(...new Uint8Array(enc))));
+  } catch(e) { setOut('rsa-out', 'Error: ' + e.message, false); }
+}
+
+async function rsaDecrypt() {
+  const msg = document.getElementById('rsa-msg').value.trim();
+  const privPem = document.getElementById('rsa-priv').value.trim();
+  if (!msg || !privPem) return setOut('rsa-out', 'Pega el texto cifrado y la clave privada.', false);
+  try {
+    const key = await crypto.subtle.importKey('pkcs8', fromPem(privPem), { name:'RSA-OAEP', hash:'SHA-256' }, false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name:'RSA-OAEP' }, key,
+      Uint8Array.from(atob(msg), c => c.charCodeAt(0)));
+    setOut('rsa-out', new TextDecoder().decode(plain));
+  } catch(e) { setOut('rsa-out', 'Error al descifrar.', false); }
+}
+
+// ─── Vigenère ────────────────────────────────────────────────
+function vigProcess(text, key, encrypt) {
+  key = key.toUpperCase().replace(/[^A-Z]/g,'');
+  if (!key) return null;
+  let res = '', ki = 0;
+  for (let c of text) {
+    if (/[A-Za-z]/.test(c)) {
+      const upper = c === c.toUpperCase();
+      const base = upper ? 65 : 97;
+      const shift = key.charCodeAt(ki % key.length) - 65;
+      res += String.fromCharCode((c.charCodeAt(0) - base + (encrypt ? shift : 26-shift)) % 26 + base);
+      ki++;
+    } else res += c;
+  }
+  return res;
+}
+function vigEncrypt() {
+  const r = vigProcess(document.getElementById('vig-msg').value, document.getElementById('vig-key').value, true);
+  r === null ? setOut('vig-out','Introduce una clave válida (solo letras).',false) : setOut('vig-out', r);
+}
+function vigDecrypt() {
+  const r = vigProcess(document.getElementById('vig-msg').value, document.getElementById('vig-key').value, false);
+  r === null ? setOut('vig-out','Introduce una clave válida (solo letras).',false) : setOut('vig-out', r);
+}
+
+// ─── Playfair ────────────────────────────────────────────────
+function pfBuildMatrix(key) {
+  key = key.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+  const seen = new Set(); const mat = [];
+  for (let c of key + 'ABCDEFGHIKLMNOPQRSTUVWXYZ') {
+    if (!seen.has(c)) { seen.add(c); mat.push(c); }
+  }
+  return mat;
+}
+function pfPos(mat, c) {
+  const i = mat.indexOf(c);
+  return [Math.floor(i/5), i%5];
+}
+function pfProcess(text, key, enc) {
+  const mat = pfBuildMatrix(key);
+  // render grid
+  let g = '';
+  for (let r=0;r<5;r++) g += mat.slice(r*5,(r+1)*5).join(' ') + '\n';
+  document.getElementById('pf-grid').textContent = g;
+
+  text = text.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+  // prepare bigrams
+  let pairs = [];
+  let i = 0;
+  while (i < text.length) {
+    let a = text[i]; let b = text[i+1] || 'X';
+    if (a === b) { b = 'X'; i++; } else i += 2;
+    pairs.push([a,b]);
+  }
+  let res = '';
+  for (let [a,b] of pairs) {
+    let [ar,ac] = pfPos(mat,a), [br,bc] = pfPos(mat,b);
+    if (ar===br) { res += mat[ar*5+(ac+(enc?1:4))%5] + mat[br*5+(bc+(enc?1:4))%5]; }
+    else if (ac===bc) { res += mat[((ar+(enc?1:4))%5)*5+ac] + mat[((br+(enc?1:4))%5)*5+bc]; }
+    else { res += mat[ar*5+bc] + mat[br*5+ac]; }
+  }
+  return res;
+}
+function pfEncrypt() {
+  try { setOut('pf-out', pfProcess(document.getElementById('pf-msg').value, document.getElementById('pf-key').value||'KEY', true)); }
+  catch(e) { setOut('pf-out','Error: ' + e.message,false); }
+}
+function pfDecrypt() {
+  try { setOut('pf-out', pfProcess(document.getElementById('pf-msg').value, document.getElementById('pf-key').value||'KEY', false)); }
+  catch(e) { setOut('pf-out','Error: ' + e.message,false); }
+}
+
+// ─── César ────────────────────────────────────────────────────
+function cesProcess(text, n, enc) {
+  n = ((enc ? n : -n) % 26 + 26) % 26;
+  return text.split('').map(c => {
+    if (/[A-Z]/.test(c)) return String.fromCharCode((c.charCodeAt(0)-65+n)%26+65);
+    if (/[a-z]/.test(c)) return String.fromCharCode((c.charCodeAt(0)-97+n)%26+97);
+    return c;
+  }).join('');
+}
+function cesEncrypt() { setOut('ces-out', cesProcess(document.getElementById('ces-msg').value, +document.getElementById('ces-n').value, true)); }
+function cesDecrypt() { setOut('ces-out', cesProcess(document.getElementById('ces-msg').value, +document.getElementById('ces-n').value, false)); }
+
+// ─── Morse ────────────────────────────────────────────────────
+const MORSE = {A:'·─',B:'─···',C:'─·─·',D:'─··',E:'·',F:'··─·',G:'──·',H:'····',I:'··',J:'·───',K:'─·─',L:'·─··',M:'──',N:'─·',O:'───',P:'·──·',Q:'──·─',R:'·─·',S:'···',T:'─',U:'··─',V:'···─',W:'·──',X:'─··─',Y:'─·──',Z:'──··','0':'─────','1':'·────','2':'··───','3':'···──','4':'····─','5':'·····','6':'─····','7':'──···','8':'───··','9':'────·',' ':'/'};
+const RMORSE = Object.fromEntries(Object.entries(MORSE).map(([k,v])=>[v,k]));
+
+function morseEncode() {
+  const t = document.getElementById('morse-msg').value.toUpperCase();
+  const r = t.split('').map(c => MORSE[c]||'?').join(' ');
+  setOut('morse-out', r);
+}
+function morseDecode() {
+  const t = document.getElementById('morse-msg').value.trim();
+  const words = t.split(' / ');
+  const r = words.map(w => w.split(' ').map(s => RMORSE[s]||'?').join('')).join(' ');
+  setOut('morse-out', r);
+}
+
+// ─── Base64 / Hex ─────────────────────────────────────────────
+function b64Encode() { try { setOut('b64-out', btoa(unescape(encodeURIComponent(document.getElementById('b64-msg').value)))); } catch(e) { setOut('b64-out','Error',false); } }
+function b64Decode() { try { setOut('b64-out', decodeURIComponent(escape(atob(document.getElementById('b64-msg').value.trim())))); } catch(e) { setOut('b64-out','Base64 inválido',false); } }
+function hexEncode() { setOut('b64-out', Array.from(new TextEncoder().encode(document.getElementById('b64-msg').value)).map(b=>b.toString(16).padStart(2,'0')).join(' ')); }
+function hexDecode() {
+  try {
+    const hex = document.getElementById('b64-msg').value.trim().replace(/\s+/g,'');
+    const bytes = hex.match(/.{2}/g).map(h=>parseInt(h,16));
+    setOut('b64-out', new TextDecoder().decode(new Uint8Array(bytes)));
+  } catch(e) { setOut('b64-out','HEX inválido',false); }
+}
+
+// ─── LSB Steganography ────────────────────────────────────────
+let lsbEncImg = null, lsbDecImg = null, lsbOutCtx = null;
+
+function loadImgToCanvas(file, canvasId, previewId, fnId, cb) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.getElementById(canvasId);
+      canvas.width = img.width; canvas.height = img.height;
+      canvas.style.display = 'block';
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      document.getElementById(fnId).textContent = file.name;
+      document.getElementById(previewId).classList.add('has-file');
+      cb(ctx, img);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function lsbPreviewEnc(input) {
+  if (!input.files[0]) return;
+  loadImgToCanvas(input.files[0], 'lsb-canvas-enc', 'lsb-drop-enc', 'lsb-fn-enc', (ctx) => { lsbEncImg = ctx; });
+}
+function lsbPreviewDec(input) {
+  if (!input.files[0]) return;
+  loadImgToCanvas(input.files[0], 'lsb-canvas-dec', 'lsb-drop-dec', 'lsb-fn-dec', (ctx) => { lsbDecImg = ctx; });
+}
+
+function lsbHide() {
+  if (!lsbEncImg) return setOut('lsb-out','Sube una imagen primero.',false);
+  const msg = document.getElementById('lsb-msg-enc').value;
+  if (!msg) return setOut('lsb-out','Escribe el mensaje a ocultar.',false);
+
+  const srcCanvas = document.getElementById('lsb-canvas-enc');
+  const outCanvas = document.getElementById('lsb-canvas-out');
+  outCanvas.width = srcCanvas.width; outCanvas.height = srcCanvas.height;
+  const ctx = outCanvas.getContext('2d');
+  ctx.drawImage(srcCanvas, 0, 0);
+
+  const imageData = ctx.getImageData(0, 0, outCanvas.width, outCanvas.height);
+  const data = imageData.data;
+
+  // Encode message length + message as bits in LSB of R channel
+  const fullMsg = msg + '\0'; // null terminator
+  let bits = '';
+  for (let i = 0; i < fullMsg.length; i++) {
+    bits += fullMsg.charCodeAt(i).toString(2).padStart(8,'0');
+  }
+
+  if (bits.length > data.length / 4) {
+    return setOut('lsb-out', 'Mensaje demasiado largo para esta imagen.', false);
+  }
+
+  for (let i = 0; i < bits.length; i++) {
+    data[i * 4] = (data[i * 4] & 0xFE) | parseInt(bits[i]);
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+  outCanvas.style.display = 'block';
+  document.getElementById('lsb-dl-btn').style.display = 'inline-block';
+  setOut('lsb-out', `Mensaje ocultado correctamente (${bits.length} bits en ${bits.length} píxeles).`);
+  toast('Mensaje oculto en la imagen ✓');
+}
+
+function lsbDownload() {
+  const canvas = document.getElementById('lsb-canvas-out');
+  const a = document.createElement('a');
+  a.download = 'steg_imagen.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+function lsbExtract() {
+  if (!lsbDecImg) return setOut('lsb-out','Sube una imagen primero.',false);
+  const canvas = document.getElementById('lsb-canvas-dec');
+  const data = lsbDecImg.getImageData(0, 0, canvas.width, canvas.height).data;
+
+  let bits = '';
+  let message = '';
+  for (let i = 0; i < data.length / 4; i++) {
+    bits += (data[i * 4] & 1).toString();
+    if (bits.length % 8 === 0) {
+      const charCode = parseInt(bits.slice(-8), 2);
+      if (charCode === 0) break;
+      message += String.fromCharCode(charCode);
+      if (message.length > 5000) break; // safety
+    }
+  }
+
+  if (message && message.length > 0 && message.split('').every(c => c.charCodeAt(0) >= 32 || c === '\n' || c === '\t')) {
+    setOut('lsb-out', message);
+  } else {
+    setOut('lsb-out', 'No se encontró mensaje oculto legible, o la imagen no fue esteganografiada aquí.', false);
+  }
+}
+
+// ─── Binary Analysis ─────────────────────────────────────────
+function binAnalyze(input) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+  document.getElementById('bin-fn').textContent = file.name;
+  document.getElementById('bin-drop').classList.add('has-file');
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.getElementById('bin-canvas');
+      canvas.width = img.width; canvas.height = img.height;
+      canvas.style.display = 'block';
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      const imageData = ctx.getImageData(0, 0, Math.min(img.width, 32), Math.min(img.height, 32));
+      const d = imageData.data;
+
+      // Stats
+      document.getElementById('bin-stats').textContent =
+        `Dimensiones: ${img.width} × ${img.height}px\nPixeles totales: ${img.width*img.height}\nCanales: RGBA (4 bytes/píxel)\nTamaño raw: ~${Math.round(img.width*img.height*4/1024)} KB`;
+
+      // Binary display
+      let binHtml = '';
+      let ascii = '';
+      for (let i = 0; i < Math.min(256, d.length); i++) {
+        const b = d[i].toString(2).padStart(8,'0');
+        const isText = d[i] >= 32 && d[i] < 127;
+        binHtml += `<span class="${isText?'highlighted':''}" title="byte ${i}: ${d[i]} (${isText?String.fromCharCode(d[i]):'-'})">${b}</span> `;
+        if (isText) ascii += String.fromCharCode(d[i]);
+      }
+      document.getElementById('bin-display').innerHTML = binHtml;
+      document.getElementById('bin-ascii').textContent = ascii || '(sin texto ASCII legible en los primeros 256 bytes)';
+      document.getElementById('bin-info').style.display = 'block';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function binEmbed() {
+  const msg = document.getElementById('bin-msg').value;
+  if (!msg) return;
+  const canvas = document.getElementById('bin-canvas');
+  if (!canvas.width) return;
+
+  const ctx = canvas.getContext('2d');
+  const imageData = ctx.getImageData(0, 0, Math.min(canvas.width, 32), Math.min(canvas.height, 32));
+  const d = imageData.data;
+
+  // Embed msg bytes into pixel data (replace)
+  const msgBytes = new TextEncoder().encode(msg);
+  const working = new Uint8Array(d.buffer.slice(0, Math.min(256, d.length)));
+  for (let i = 0; i < Math.min(msgBytes.length, working.length); i++) {
+    working[i] = msgBytes[i];
+  }
+
+  let binHtml = '';
+  for (let i = 0; i < working.length; i++) {
+    const b = working[i].toString(2).padStart(8,'0');
+    const isMsg = i < msgBytes.length;
+    binHtml += `<span class="${isMsg?'highlighted':''}">${b}</span> `;
+  }
+
+  const display = document.getElementById('bin-embed-display');
+  display.innerHTML = binHtml;
+  display.style.display = 'block';
+  toast('Texto incrustado en el stream binario ✓');
+}
+
+// ─── Init: render Playfair grid on load ────────────────────────
+pfProcess('', 'CLAVE', true);
+</script>
+</body>
+</html>
